@@ -4,15 +4,21 @@ import (
 	"fmt"
 	"strings"
 
+	"github.com/rbansal42/bitbucket-cli/internal/config"
 	"github.com/rbansal42/bitbucket-cli/internal/git"
 )
 
 // ParseRepository parses a repository string in WORKSPACE/REPO format,
 // or detects the repository from the current git remote if not specified.
+// A bare repository name (without a "/") is resolved against the configured
+// default workspace, if one is set.
 func ParseRepository(repoFlag string) (workspace, repoSlug string, err error) {
 	if repoFlag != "" {
 		parts := strings.SplitN(repoFlag, "/", 2)
 		if len(parts) != 2 {
+			if defaultWorkspace, derr := config.GetDefaultWorkspace(); derr == nil && defaultWorkspace != "" {
+				return defaultWorkspace, repoFlag, nil
+			}
 			return "", "", fmt.Errorf("invalid repository format: %s (expected workspace/repo)", repoFlag)
 		}
 		// Validate both parts are non-empty
